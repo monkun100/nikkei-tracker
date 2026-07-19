@@ -52,7 +52,7 @@
     padding: 16px;
     margin-bottom: 16px;
   }
-  .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+  .summary { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px 8px; text-align: center; }
   .summary .label { font-size: 11px; color: var(--sub); margin-bottom: 4px; }
   .summary .value { font-size: 16px; font-weight: 600; }
   .field { margin-bottom: 12px; }
@@ -129,6 +129,10 @@
   <h1>日経225トレード記録</h1>
 
   <div class="card summary">
+    <div>
+      <div class="label">全期間の損益</div>
+      <div class="value" id="sumTotal">0円</div>
+    </div>
     <div>
       <div class="label">確定利益</div>
       <div class="value" id="sumRealized">0円</div>
@@ -269,6 +273,9 @@ function renderSummary() {
   document.getElementById('sumUnrealized').textContent = signYen(unrealizedTotal);
   document.getElementById('sumUnrealized').className = 'value ' + (unrealizedTotal >= 0 ? 'profit-plus' : 'profit-minus');
   document.getElementById('sumHolding').textContent = yen(holdingTotal);
+  const total = realized + unrealizedTotal;
+  document.getElementById('sumTotal').textContent = signYen(total);
+  document.getElementById('sumTotal').className = 'value ' + (total >= 0 ? 'profit-plus' : 'profit-minus');
 }
 
 function renderCloseTable() {
@@ -304,9 +311,13 @@ function renderLots() {
   openLots.sort((a, b) => b.date.localeCompare(a.date)).forEach(lot => {
     const remaining = lotRemaining(lot);
     let unrealizedHtml = '含み損益: -（終値未記録）';
+    let evalHtml = '評価額: -';
     if (lot.close && cur) {
-      const u = remaining * (cur.close / lot.close - 1);
+      const rate = cur.close / lot.close;
+      const evalAmount = remaining * rate;
+      const u = evalAmount - remaining;
       unrealizedHtml = `含み損益（概算）: <span class="${u >= 0 ? 'profit-plus' : 'profit-minus'}">${signYen(u)}</span>`;
+      evalHtml = `評価額（今売ったら）: <strong>${yen(evalAmount)}</strong>（${(rate * 100).toFixed(1)}%）`;
     }
     const div = document.createElement('div');
     div.className = 'lot-card';
@@ -316,7 +327,8 @@ function renderLots() {
         <span class="amount">${yen(lot.amount)}</span>
       </div>
       <div class="lot-meta">
-        未売却の元本: ${yen(remaining)} ／ ${unrealizedHtml}
+        未売却の元本: ${yen(remaining)} ／ ${evalHtml}<br>
+        ${unrealizedHtml}
         ${lot.close ? ' ／ 購入時終値: ' + lot.close.toLocaleString('ja-JP') : ''}
       </div>
       <div class="lot-actions">
@@ -354,19 +366,60 @@ function openSellForm(lotId) {
       <input type="date" class="sf-date" value="${today}">
     </div>
     <div class="field">
-      <label>売却金額（円）</label>
-      <input type="number" class="sf-sell" placeholder="例: 105000" inputmode="decimal">
+      <label>売却日の終値（円）</label>
+      <div class="close-row">
+        <input type="number" class="sf-close" placeholder="例: 42000" inputmode="decimal">
+        <button class="btn-fetch sf-fetch" type="button">自動取得</button>
+      </div>
+      <div class="fetch-status sf-fetch-status"></div>
     </div>
     <div class="field">
       <label>このうち原価に充てる金額（円・全部売るなら未売却元本のまま）</label>
       <input type="number" class="sf-cost" value="${remaining}" inputmode="decimal">
     </div>
+    <button class="btn-cancel sf-calc" type="button" style="width:100%;margin-bottom:12px;">終値の変動率から売却金額を計算</button>
+    <div class="field">
+      <label>売却金額（円）</label>
+      <input type="number" class="sf-sell" placeholder="上のボタンで自動計算、または直接入力" inputmode="decimal">
+      <div class="note">${lot.close ? '購入時終値 ' + lot.close.toLocaleString('ja-JP') + '円 との変動率で計算します（証券会社の実際の金額と多少ズレる場合は直接書き換えてください）' : '購入時の終値が未記録のため自動計算できません。証券会社の実際の売却金額を入力してください'}</div>
+    </div>
     <div class="lot-actions">
       <button class="btn-main sf-save" style="flex:1;">売却を保存</button>
-      <button class="btn-cancel sf-close" style="flex:1;">閉じる</button>
+      <button class="btn-cancel sf-cancel" style="flex:1;">閉じる</button>
     </div>
   `;
-  box.querySelector('.sf-close').addEventListener('click', () => { box.style.display = 'none'; box.innerHTML = ''; });
+  box.querySelector('.sf-cancel').addEventListener('click', () => { box.style.display = 'none'; box.innerHTML = ''; });
+
+  box.querySelector('.sf-fetch').addEventListener('click', async () => {
+    const dateStr = box.querySelector('.sf-date').value;
+    const statusEl = box.querySelector('.sf-fetch-status');
+    const btn = box.querySelector('.sf-fetch');
+    if (!dateStr) { alert('先に売却日を選んでください'); return; }
+    btn.disabled = true;
+    statusEl.className = 'fetch-status';
+    statusEl.textContent = '取得中…';
+    try {
+      const price = await fetchCloseFor(dateStr);
+      box.querySelector('.sf-close').value = price;
+      statusEl.className = 'fetch-status ok';
+      statusEl.textContent = '取得成功: ' + price.toLocaleString('ja-JP') + '円';
+    } catch (e) {
+      statusEl.className = 'fetch-status err';
+      statusEl.textContent = '自動取得に失敗しました。終値を手入力してください。';
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  box.querySelector('.sf-calc').addEventListener('click', () => {
+    if (!lot.close) { alert('この購入には終値が記録されていないため、変動率の自動計算はできません。売却金額を直接入力してください。'); return; }
+    const sellClose = parseFloat(box.querySelector('.sf-close').value);
+    const cost = parseFloat(box.querySelector('.sf-cost').value);
+    if (!sellClose || !cost) { alert('終値と原価を入力してください'); return; }
+    const calcAmount = Math.round(cost * (sellClose / lot.close));
+    box.querySelector('.sf-sell').value = calcAmount;
+  });
+
   box.querySelector('.sf-save').addEventListener('click', () => {
     const date = box.querySelector('.sf-date').value;
     const sellAmount = parseFloat(box.querySelector('.sf-sell').value);
