@@ -570,6 +570,10 @@ setupFetchButton('closeFetchBtn', 'closeDate', 'closeVal', 'closeFetchStatus');
 setupFetchButton('buyFetchBtn', 'buyDate', 'buyClose', 'buyFetchStatus');
 
 render();
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
 </script>
 </body>
 </html>
