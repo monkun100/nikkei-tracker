@@ -16,6 +16,7 @@
     --plus: #d92929;
     --minus: #1a73c7;
     --danger: #dc2626;
+    --chip-bg: #eef2ff;
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -29,6 +30,7 @@
       --plus: #ff6b6b;
       --minus: #6db8ff;
       --danger: #f87171;
+      --chip-bg: #232a3d;
     }
   }
   * { box-sizing: border-box; }
@@ -41,11 +43,8 @@
     padding-bottom: 60px;
   }
   .wrap { max-width: 720px; margin: 0 auto; }
-  h1 {
-    font-size: 20px;
-    margin: 4px 0 16px;
-    text-align: center;
-  }
+  h1 { font-size: 20px; margin: 4px 0 16px; text-align: center; }
+  h2 { font-size: 15px; margin: 0 0 12px; }
   .card {
     background: var(--card-bg);
     border: 1px solid var(--border);
@@ -53,21 +52,11 @@
     padding: 16px;
     margin-bottom: 16px;
   }
-  .summary {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-    text-align: center;
-  }
-  .summary .label { font-size: 12px; color: var(--sub); margin-bottom: 4px; }
-  .summary .value { font-size: 18px; font-weight: 600; }
+  .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+  .summary .label { font-size: 11px; color: var(--sub); margin-bottom: 4px; }
+  .summary .value { font-size: 16px; font-weight: 600; }
   .field { margin-bottom: 12px; }
-  .field label {
-    display: block;
-    font-size: 13px;
-    color: var(--sub);
-    margin-bottom: 4px;
-  }
+  .field label { display: block; font-size: 13px; color: var(--sub); margin-bottom: 4px; }
   .row { display: flex; gap: 8px; }
   .row > .field { flex: 1; }
   input {
@@ -89,32 +78,40 @@
     font-weight: 600;
     cursor: pointer;
   }
-  .btn-fetch {
-    background: var(--border);
-    color: var(--text);
-    white-space: nowrap;
-  }
+  .btn-fetch { background: var(--border); color: var(--text); white-space: nowrap; }
   .btn-fetch:disabled { opacity: 0.6; }
-  .btn-save {
-    background: var(--accent);
-    color: #fff;
-    width: 100%;
-    padding: 12px;
-    font-size: 16px;
-  }
-  .fetch-status {
-    font-size: 12px;
-    margin-top: 6px;
-    min-height: 16px;
-  }
+  .btn-main { background: var(--accent); color: #fff; width: 100%; padding: 12px; font-size: 15px; }
+  .fetch-status { font-size: 12px; margin-top: 6px; min-height: 16px; }
   .fetch-status.ok { color: #16a34a; }
   .fetch-status.err { color: var(--danger); }
-  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
   th, td { padding: 8px 4px; text-align: right; border-bottom: 1px solid var(--border); }
   th:first-child, td:first-child { text-align: left; }
-  th { color: var(--sub); font-weight: 500; font-size: 12px; }
+  th { color: var(--sub); font-weight: 500; font-size: 11px; }
   .profit-plus { color: var(--plus); font-weight: 600; }
   .profit-minus { color: var(--minus); font-weight: 600; }
+  .empty { text-align: center; color: var(--sub); padding: 20px 0; font-size: 13px; }
+  .note { font-size: 12px; color: var(--sub); margin-top: 4px; line-height: 1.5; }
+  .lot-card {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  .lot-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+  .lot-head .date { font-size: 13px; color: var(--sub); }
+  .lot-head .amount { font-size: 15px; font-weight: 600; }
+  .lot-meta { font-size: 12px; color: var(--sub); margin-bottom: 8px; }
+  .lot-actions { display: flex; gap: 8px; }
+  .btn-sell {
+    background: var(--chip-bg);
+    color: var(--accent-dark);
+    flex: 1;
+    padding: 8px;
+    font-size: 13px;
+  }
+  .btn-cancel { background: var(--bg); color: var(--sub); flex: 1; padding: 8px; font-size: 13px; border: 1px solid var(--border); }
+  .sell-form { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
   .row-actions { display: flex; gap: 4px; justify-content: flex-end; }
   .row-actions button {
     padding: 4px 8px;
@@ -124,8 +121,7 @@
     border: 1px solid var(--border);
   }
   .row-actions .del { color: var(--danger); }
-  .empty { text-align: center; color: var(--sub); padding: 24px 0; font-size: 14px; }
-  .note { font-size: 12px; color: var(--sub); margin-top: 4px; }
+  details summary { cursor: pointer; font-size: 13px; color: var(--sub); margin-bottom: 8px; }
 </style>
 </head>
 <body>
@@ -134,163 +130,316 @@
 
   <div class="card summary">
     <div>
-      <div class="label">累計購入額</div>
-      <div class="value" id="sumBuy">0円</div>
+      <div class="label">確定利益</div>
+      <div class="value" id="sumRealized">0円</div>
     </div>
     <div>
-      <div class="label">累計売却額</div>
-      <div class="value" id="sumSell">0円</div>
+      <div class="label">含み損益（概算）</div>
+      <div class="value" id="sumUnrealized">0円</div>
     </div>
     <div>
-      <div class="label">累計利益</div>
-      <div class="value" id="sumProfit">0円</div>
+      <div class="label">保有中の元本</div>
+      <div class="value" id="sumHolding">0円</div>
     </div>
   </div>
 
   <div class="card">
+    <h2>日経平均 終値の記録</h2>
     <div class="field">
-      <label for="date">日付</label>
-      <input type="date" id="date">
+      <label for="closeDate">日付</label>
+      <input type="date" id="closeDate">
     </div>
     <div class="field">
-      <label for="close">日経平均 終値（円）</label>
+      <label for="closeVal">終値（円）</label>
       <div class="close-row">
-        <input type="number" id="close" placeholder="例: 40123" inputmode="decimal">
-        <button class="btn-fetch" id="fetchBtn">自動取得</button>
+        <input type="number" id="closeVal" placeholder="例: 40123" inputmode="decimal">
+        <button class="btn-fetch" id="closeFetchBtn">自動取得</button>
       </div>
-      <div class="fetch-status" id="fetchStatus"></div>
+      <div class="fetch-status" id="closeFetchStatus"></div>
     </div>
-    <div class="row">
-      <div class="field">
-        <label for="buy">購入金額（円）</label>
-        <input type="number" id="buy" placeholder="0" inputmode="decimal">
+    <button class="btn-main" id="closeSaveBtn">終値を保存</button>
+    <details style="margin-top:12px;">
+      <summary>記録した終値の一覧を見る</summary>
+      <div style="overflow-x:auto;">
+        <table id="closeTable">
+          <thead><tr><th>日付</th><th>終値</th><th></th></tr></thead>
+          <tbody id="closeTbody"></tbody>
+        </table>
+        <div class="empty" id="closeEmpty">まだ記録がありません</div>
       </div>
-      <div class="field">
-        <label for="sell">売却金額（円）</label>
-        <input type="number" id="sell" placeholder="0" inputmode="decimal">
-      </div>
-    </div>
-    <button class="btn-save" id="saveBtn">この日の記録を保存</button>
-    <div class="note" id="editNote"></div>
+    </details>
   </div>
 
   <div class="card">
+    <h2>購入を登録</h2>
+    <div class="field">
+      <label for="buyDate">購入日</label>
+      <input type="date" id="buyDate">
+    </div>
+    <div class="field">
+      <label for="buyAmount">購入金額（円）</label>
+      <input type="number" id="buyAmount" placeholder="例: 100000" inputmode="decimal">
+    </div>
+    <div class="field">
+      <label for="buyClose">その日の終値（円・任意、含み損益の計算に使います）</label>
+      <div class="close-row">
+        <input type="number" id="buyClose" placeholder="例: 40123" inputmode="decimal">
+        <button class="btn-fetch" id="buyFetchBtn">自動取得</button>
+      </div>
+      <div class="fetch-status" id="buyFetchStatus"></div>
+    </div>
+    <button class="btn-main" id="buySaveBtn">購入を登録</button>
+  </div>
+
+  <div class="card">
+    <h2>保有中の取引</h2>
+    <div id="lotsWrap"></div>
+    <div class="empty" id="lotsEmpty">保有中の取引はありません</div>
+  </div>
+
+  <div class="card">
+    <h2>売却済みの取引</h2>
     <div style="overflow-x:auto;">
-      <table id="table">
+      <table id="sellTable">
         <thead>
-          <tr>
-            <th>日付</th>
-            <th>終値</th>
-            <th>購入</th>
-            <th>売却</th>
-            <th>利益</th>
-            <th></th>
-          </tr>
+          <tr><th>購入日</th><th>売却日</th><th>原価</th><th>売却額</th><th>利益</th><th></th></tr>
         </thead>
-        <tbody id="tbody"></tbody>
+        <tbody id="sellTbody"></tbody>
       </table>
-      <div class="empty" id="emptyMsg">まだ記録がありません</div>
+      <div class="empty" id="sellEmpty">まだ売却済みの取引はありません</div>
     </div>
   </div>
 </div>
 
 <script>
-const STORAGE_KEY = 'nikkei-tracker-records';
+const STORAGE_KEY = 'nikkei-tracker-v2';
 
-function loadRecords() {
+function loadData() {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
-  } catch (e) {
-    return [];
-  }
+    const d = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (d && d.closes && d.lots) return d;
+  } catch (e) {}
+  return { closes: {}, lots: [] };
 }
-function saveRecords(records) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+function saveData(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
 }
 
-const yen = (n) => (n || 0).toLocaleString('ja-JP') + '円';
+let data = loadData();
+const yen = (n) => Math.round(n || 0).toLocaleString('ja-JP') + '円';
+const signYen = (n) => (n >= 0 ? '+' : '') + yen(n);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+function latestClose() {
+  const dates = Object.keys(data.closes).sort();
+  if (!dates.length) return null;
+  return { date: dates[dates.length - 1], close: data.closes[dates[dates.length - 1]] };
+}
+
+function lotRemaining(lot) {
+  const sold = lot.sells.reduce((s, x) => s + x.cost, 0);
+  return lot.amount - sold;
+}
+function lotRealizedProfit(lot) {
+  return lot.sells.reduce((s, x) => s + (x.sellAmount - x.cost), 0);
+}
 
 function render() {
-  const records = loadRecords().sort((a, b) => b.date.localeCompare(a.date));
-  const tbody = document.getElementById('tbody');
-  const emptyMsg = document.getElementById('emptyMsg');
-  tbody.innerHTML = '';
+  renderSummary();
+  renderCloseTable();
+  renderLots();
+  renderSellTable();
+}
 
-  let sumBuy = 0, sumSell = 0;
-  records.forEach(r => {
-    sumBuy += r.buy || 0;
-    sumSell += r.sell || 0;
-    const profit = (r.sell || 0) - (r.buy || 0);
-    const hasTrade = (r.buy || 0) > 0 || (r.sell || 0) > 0;
+function renderSummary() {
+  let realized = 0, unrealizedTotal = 0, holdingTotal = 0;
+  const cur = latestClose();
+  data.lots.forEach(lot => {
+    realized += lotRealizedProfit(lot);
+    const remaining = lotRemaining(lot);
+    if (remaining > 0) {
+      holdingTotal += remaining;
+      if (lot.close && cur) {
+        unrealizedTotal += remaining * (cur.close / lot.close - 1);
+      }
+    }
+  });
+  document.getElementById('sumRealized').textContent = signYen(realized);
+  document.getElementById('sumRealized').className = 'value ' + (realized >= 0 ? 'profit-plus' : 'profit-minus');
+  document.getElementById('sumUnrealized').textContent = signYen(unrealizedTotal);
+  document.getElementById('sumUnrealized').className = 'value ' + (unrealizedTotal >= 0 ? 'profit-plus' : 'profit-minus');
+  document.getElementById('sumHolding').textContent = yen(holdingTotal);
+}
+
+function renderCloseTable() {
+  const tbody = document.getElementById('closeTbody');
+  const dates = Object.keys(data.closes).sort().reverse();
+  tbody.innerHTML = '';
+  dates.forEach(date => {
     const tr = document.createElement('tr');
     tr.innerHTML = `
-      <td>${r.date}</td>
-      <td>${r.close ? r.close.toLocaleString('ja-JP') : '-'}</td>
-      <td>${r.buy ? yen(r.buy) : '-'}</td>
-      <td>${r.sell ? yen(r.sell) : '-'}</td>
-      <td class="${hasTrade ? (profit >= 0 ? 'profit-plus' : 'profit-minus') : ''}">${hasTrade ? (profit >= 0 ? '+' : '') + yen(profit) : '-'}</td>
-      <td>
-        <div class="row-actions">
-          <button class="edit" data-date="${r.date}">編集</button>
-          <button class="del" data-date="${r.date}">削除</button>
-        </div>
-      </td>
+      <td>${date}</td>
+      <td>${data.closes[date].toLocaleString('ja-JP')}</td>
+      <td><div class="row-actions"><button class="del" data-date="${date}">削除</button></div></td>
     `;
     tbody.appendChild(tr);
   });
-
-  emptyMsg.style.display = records.length ? 'none' : 'block';
-
-  document.getElementById('sumBuy').textContent = yen(sumBuy);
-  document.getElementById('sumSell').textContent = yen(sumSell);
-  const totalProfit = sumSell - sumBuy;
-  const sumProfitEl = document.getElementById('sumProfit');
-  sumProfitEl.textContent = (totalProfit >= 0 ? '+' : '') + yen(totalProfit);
-  sumProfitEl.className = 'value ' + (totalProfit >= 0 ? 'profit-plus' : 'profit-minus');
-
-  tbody.querySelectorAll('.edit').forEach(btn => {
-    btn.addEventListener('click', () => loadIntoForm(btn.dataset.date));
-  });
+  document.getElementById('closeEmpty').style.display = dates.length ? 'none' : 'block';
   tbody.querySelectorAll('.del').forEach(btn => {
     btn.addEventListener('click', () => {
-      if (!confirm(btn.dataset.date + ' の記録を削除しますか？')) return;
-      const records = loadRecords().filter(r => r.date !== btn.dataset.date);
-      saveRecords(records);
+      delete data.closes[btn.dataset.date];
+      saveData(data);
       render();
     });
   });
 }
 
-function loadIntoForm(date) {
-  const r = loadRecords().find(x => x.date === date);
-  if (!r) return;
-  document.getElementById('date').value = r.date;
-  document.getElementById('close').value = r.close || '';
-  document.getElementById('buy').value = r.buy || '';
-  document.getElementById('sell').value = r.sell || '';
-  document.getElementById('editNote').textContent = date + ' の記録を編集中（保存すると上書きされます）';
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+function renderLots() {
+  const wrap = document.getElementById('lotsWrap');
+  wrap.innerHTML = '';
+  const cur = latestClose();
+  const openLots = data.lots.filter(l => lotRemaining(l) > 0);
+  document.getElementById('lotsEmpty').style.display = openLots.length ? 'none' : 'block';
+
+  openLots.sort((a, b) => b.date.localeCompare(a.date)).forEach(lot => {
+    const remaining = lotRemaining(lot);
+    let unrealizedHtml = '含み損益: -（終値未記録）';
+    if (lot.close && cur) {
+      const u = remaining * (cur.close / lot.close - 1);
+      unrealizedHtml = `含み損益（概算）: <span class="${u >= 0 ? 'profit-plus' : 'profit-minus'}">${signYen(u)}</span>`;
+    }
+    const div = document.createElement('div');
+    div.className = 'lot-card';
+    div.innerHTML = `
+      <div class="lot-head">
+        <span class="date">購入日: ${lot.date}</span>
+        <span class="amount">${yen(lot.amount)}</span>
+      </div>
+      <div class="lot-meta">
+        未売却の元本: ${yen(remaining)} ／ ${unrealizedHtml}
+        ${lot.close ? ' ／ 購入時終値: ' + lot.close.toLocaleString('ja-JP') : ''}
+      </div>
+      <div class="lot-actions">
+        <button class="btn-sell" data-id="${lot.id}">売却を記録</button>
+        <button class="btn-cancel del-lot" data-id="${lot.id}">この購入を削除</button>
+      </div>
+      <div class="sell-form" id="sellform-${lot.id}" style="display:none;"></div>
+    `;
+    wrap.appendChild(div);
+  });
+
+  wrap.querySelectorAll('.btn-sell').forEach(btn => {
+    btn.addEventListener('click', () => openSellForm(btn.dataset.id));
+  });
+  wrap.querySelectorAll('.del-lot').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (!confirm('この購入記録を削除しますか？（売却履歴も一緒に消えます）')) return;
+      data.lots = data.lots.filter(l => l.id !== btn.dataset.id);
+      saveData(data);
+      render();
+    });
+  });
 }
 
-document.getElementById('saveBtn').addEventListener('click', () => {
-  const date = document.getElementById('date').value;
-  if (!date) { alert('日付を入力してください'); return; }
-  const close = parseFloat(document.getElementById('close').value) || null;
-  const buy = parseFloat(document.getElementById('buy').value) || 0;
-  const sell = parseFloat(document.getElementById('sell').value) || 0;
+function openSellForm(lotId) {
+  const lot = data.lots.find(l => l.id === lotId);
+  const remaining = lotRemaining(lot);
+  const box = document.getElementById('sellform-' + lotId);
+  if (!box) return;
+  box.style.display = 'block';
+  const today = new Date().toISOString().slice(0, 10);
+  box.innerHTML = `
+    <div class="field">
+      <label>売却日</label>
+      <input type="date" class="sf-date" value="${today}">
+    </div>
+    <div class="field">
+      <label>売却金額（円）</label>
+      <input type="number" class="sf-sell" placeholder="例: 105000" inputmode="decimal">
+    </div>
+    <div class="field">
+      <label>このうち原価に充てる金額（円・全部売るなら未売却元本のまま）</label>
+      <input type="number" class="sf-cost" value="${remaining}" inputmode="decimal">
+    </div>
+    <div class="lot-actions">
+      <button class="btn-main sf-save" style="flex:1;">売却を保存</button>
+      <button class="btn-cancel sf-close" style="flex:1;">閉じる</button>
+    </div>
+  `;
+  box.querySelector('.sf-close').addEventListener('click', () => { box.style.display = 'none'; box.innerHTML = ''; });
+  box.querySelector('.sf-save').addEventListener('click', () => {
+    const date = box.querySelector('.sf-date').value;
+    const sellAmount = parseFloat(box.querySelector('.sf-sell').value);
+    const cost = parseFloat(box.querySelector('.sf-cost').value);
+    if (!date || !sellAmount || !cost) { alert('日付・売却金額・原価をすべて入力してください'); return; }
+    if (cost > remaining + 0.001) { alert('原価が未売却元本（' + yen(remaining) + '）を超えています'); return; }
+    lot.sells.push({ id: uid(), date, sellAmount, cost });
+    saveData(data);
+    render();
+  });
+}
 
-  const records = loadRecords().filter(r => r.date !== date);
-  records.push({ date, close, buy, sell });
-  saveRecords(records);
+function renderSellTable() {
+  const tbody = document.getElementById('sellTbody');
+  tbody.innerHTML = '';
+  const rows = [];
+  data.lots.forEach(lot => {
+    lot.sells.forEach(s => {
+      rows.push({ lotId: lot.id, sellId: s.id, buyDate: lot.date, sellDate: s.date, cost: s.cost, sellAmount: s.sellAmount, profit: s.sellAmount - s.cost });
+    });
+  });
+  rows.sort((a, b) => b.sellDate.localeCompare(a.sellDate));
+  rows.forEach(r => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${r.buyDate}</td>
+      <td>${r.sellDate}</td>
+      <td>${yen(r.cost)}</td>
+      <td>${yen(r.sellAmount)}</td>
+      <td class="${r.profit >= 0 ? 'profit-plus' : 'profit-minus'}">${signYen(r.profit)}</td>
+      <td><div class="row-actions"><button class="del" data-lot="${r.lotId}" data-sell="${r.sellId}">削除</button></div></td>
+    `;
+    tbody.appendChild(tr);
+  });
+  document.getElementById('sellEmpty').style.display = rows.length ? 'none' : 'block';
+  tbody.querySelectorAll('.del').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const lot = data.lots.find(l => l.id === btn.dataset.lot);
+      if (!lot) return;
+      if (!confirm('この売却記録を削除しますか？')) return;
+      lot.sells = lot.sells.filter(s => s.id !== btn.dataset.sell);
+      saveData(data);
+      render();
+    });
+  });
+}
 
-  document.getElementById('editNote').textContent = '';
-  document.getElementById('close').value = '';
-  document.getElementById('buy').value = '';
-  document.getElementById('sell').value = '';
+// ---- 終値の保存 ----
+document.getElementById('closeDate').valueAsDate = new Date();
+document.getElementById('buyDate').valueAsDate = new Date();
+
+document.getElementById('closeSaveBtn').addEventListener('click', () => {
+  const date = document.getElementById('closeDate').value;
+  const val = parseFloat(document.getElementById('closeVal').value);
+  if (!date || !val) { alert('日付と終値を入力してください'); return; }
+  data.closes[date] = val;
+  saveData(data);
+  document.getElementById('closeVal').value = '';
   render();
 });
 
-document.getElementById('date').valueAsDate = new Date();
+document.getElementById('buySaveBtn').addEventListener('click', () => {
+  const date = document.getElementById('buyDate').value;
+  const amount = parseFloat(document.getElementById('buyAmount').value);
+  const close = parseFloat(document.getElementById('buyClose').value) || null;
+  if (!date || !amount) { alert('購入日と購入金額を入力してください'); return; }
+  if (close) data.closes[date] = close;
+  data.lots.push({ id: uid(), date, amount, close, sells: [] });
+  saveData(data);
+  document.getElementById('buyAmount').value = '';
+  document.getElementById('buyClose').value = '';
+  render();
+});
 
 // ---- 日経平均 終値 自動取得 ----
 function toJstDateStr(unixSec) {
@@ -302,8 +451,8 @@ function toJstDateStr(unixSec) {
 async function fetchNikkeiChart() {
   const target = 'https://query1.finance.yahoo.com/v8/finance/chart/%5EN225?range=3mo&interval=1d';
   const sources = [
-    'https://api.allorigins.win/raw?url=' + encodeURIComponent(target),
     'https://corsproxy.io/?url=' + encodeURIComponent(target),
+    'https://api.allorigins.win/raw?url=' + encodeURIComponent(target),
     target
   ];
   let lastErr = null;
@@ -322,41 +471,43 @@ async function fetchNikkeiChart() {
   throw lastErr || new Error('取得失敗');
 }
 
-document.getElementById('fetchBtn').addEventListener('click', async () => {
-  const dateStr = document.getElementById('date').value;
-  const statusEl = document.getElementById('fetchStatus');
-  const btn = document.getElementById('fetchBtn');
-  if (!dateStr) { alert('先に日付を選んでください'); return; }
-
-  btn.disabled = true;
-  statusEl.className = 'fetch-status';
-  statusEl.textContent = '取得中…';
-
-  try {
-    const result = await fetchNikkeiChart();
-    const timestamps = result.timestamp || [];
-    const closes = result.indicators?.quote?.[0]?.close || [];
-
-    let idx = -1;
-    for (let i = timestamps.length - 1; i >= 0; i--) {
-      if (toJstDateStr(timestamps[i]) === dateStr) { idx = i; break; }
-    }
-
-    if (idx === -1 || closes[idx] == null) {
-      throw new Error('指定日の終値が見つかりません');
-    }
-
-    const price = Math.round(closes[idx] * 100) / 100;
-    document.getElementById('close').value = price;
-    statusEl.className = 'fetch-status ok';
-    statusEl.textContent = '取得成功: ' + price.toLocaleString('ja-JP') + '円';
-  } catch (e) {
-    statusEl.className = 'fetch-status err';
-    statusEl.textContent = '自動取得に失敗しました。お手数ですが終値を手入力してください。';
-  } finally {
-    btn.disabled = false;
+async function fetchCloseFor(dateStr) {
+  const result = await fetchNikkeiChart();
+  const timestamps = result.timestamp || [];
+  const closes = result.indicators?.quote?.[0]?.close || [];
+  let idx = -1;
+  for (let i = timestamps.length - 1; i >= 0; i--) {
+    if (toJstDateStr(timestamps[i]) === dateStr) { idx = i; break; }
   }
-});
+  if (idx === -1 || closes[idx] == null) throw new Error('指定日の終値が見つかりません');
+  return Math.round(closes[idx] * 100) / 100;
+}
+
+function setupFetchButton(btnId, dateInputId, valueInputId, statusId) {
+  const btn = document.getElementById(btnId);
+  const statusEl = document.getElementById(statusId);
+  btn.addEventListener('click', async () => {
+    const dateStr = document.getElementById(dateInputId).value;
+    if (!dateStr) { alert('先に日付を選んでください'); return; }
+    btn.disabled = true;
+    statusEl.className = 'fetch-status';
+    statusEl.textContent = '取得中…';
+    try {
+      const price = await fetchCloseFor(dateStr);
+      document.getElementById(valueInputId).value = price;
+      statusEl.className = 'fetch-status ok';
+      statusEl.textContent = '取得成功: ' + price.toLocaleString('ja-JP') + '円';
+    } catch (e) {
+      statusEl.className = 'fetch-status err';
+      statusEl.textContent = '自動取得に失敗しました。お手数ですが終値を手入力してください。';
+    } finally {
+      btn.disabled = false;
+    }
+  });
+}
+
+setupFetchButton('closeFetchBtn', 'closeDate', 'closeVal', 'closeFetchStatus');
+setupFetchButton('buyFetchBtn', 'buyDate', 'buyClose', 'buyFetchStatus');
 
 render();
 </script>
